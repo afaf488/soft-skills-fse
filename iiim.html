@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expert Soft Skills FSE</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --primary: #006233; --accent: #c1272d; --dark: #2c3e50; --light: #f4f7f6; }
+        body { font-family: 'Poppins', sans-serif; background: var(--light); display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; padding: 2rem; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); width: 100%; max-width: 800px; text-align: center; }
+        .header-logo { color: var(--primary); font-size: 24px; font-weight: bold; margin-bottom: 20px; border-bottom: 3px solid var(--accent); display: inline-block; }
+        .btn { background: var(--primary); color: white; border: none; padding: 14px; border-radius: 10px; cursor: pointer; width: 100%; font-weight: 600; transition: 0.3s; margin: 10px 0; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,98,51,0.3); }
+        .option-btn { background: white; color: #444; border: 2px solid #eee; text-align: left; margin-bottom: 12px; font-size: 0.95rem; }
+        .option-btn:hover { border-color: var(--primary); background: #fafffa; }
+        .hidden { display: none; }
+        .input-field { width: 100%; padding: 15px; margin: 15px 0; border: 2px solid #ddd; border-radius: 10px; box-sizing: border-box; }
+        #pdf-content { padding: 30px; background: white; border: 1px solid #ddd; }
+        .badge-container { display: flex; justify-content: center; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        .badge { padding: 5px 12px; border-radius: 15px; font-size: 12px; background: #e8f5e9; color: var(--primary); border: 1px solid var(--primary); font-weight: bold; }
+        .chart-container { position: relative; margin: 20px auto; height: 350px; width: 350px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="welcome-screen">
+        <div class="header-logo">FSE SOFT SKILLS LAB</div>
+        <h2>Évaluation Complète (16 Questions)</h2>
+        <p>Découvrez votre profil sur 5 dimensions clés du succès universitaire et professionnel.</p>
+        <input type="text" id="userName" class="input-field" placeholder="Entrez votre Nom Complet">
+        <button class="btn" onclick="startQuiz()">Lancer le Diagnostic</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div id="progress-bar-container" style="width:100%; background:#eee; height:8px; border-radius:4px; margin-bottom:20px;">
+            <div id="progress-fill" style="width:0%; background:var(--primary); height:100%; border-radius:4px; transition:0.3s;"></div>
+        </div>
+        <h3 id="question-text"></h3>
+        <div id="answer-buttons"></div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <div id="pdf-content">
+            <h2 style="color: var(--primary); margin: 0;">BILAN DE COMPÉTENCES</h2>
+            <p style="color: var(--dark); font-weight: bold;">FSE - Rabat</p>
+            <hr>
+            <p>Ce certificat est délivré à :</p>
+            <h2 id="display-name" style="text-transform: uppercase; color: var(--accent);"></h2>
+            
+            <div class="chart-container">
+                
+                <canvas id="skillsChart"></canvas>
+            </div>
+
+            <div id="badge-area" class="badge-container"></div>
+
+            <div style="margin-top: 20px; text-align: left; padding: 15px; background: #f9f9f9; border-radius: 10px;">
+                <p><strong>Niveau global :</strong> <span id="level-text"></span></p>
+                <p><strong>Analyse :</strong> <span id="advice-text"></span></p>
+            </div>
+        </div>
+        
+        <button class="btn" style="background: var(--dark);" onclick="downloadPDF()">📥 Télécharger le Certificat PDF</button>
+        <button class="btn" onclick="location.reload()" style="background: #ccc; color: #333;">Recommencer</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // COMMUNICATION (3 questions)
+        { cat: 'Communication', text: "Un camarade n'a pas compris vos consignes. Vous :", ans: [{t: "Je m'énerve car j'étais clair.", p: 1}, {t: "Je reformule en utilisant d'autres mots et des exemples.", p: 4}] },
+        { cat: 'Communication', text: "Lors d'une présentation, vous préférez :", ans: [{t: "Lire vos diapositives pour ne rien oublier.", p: 2}, {t: "Parler naturellement en regardant l'auditoire.", p: 4}] },
+        { cat: 'Communication', text: "Un professeur vous pose une question difficile. Vous :", ans: [{t: "Je panique et je dis 'je ne sais pas'.", p: 1}, {t: "Je réfléchis à voix haute et je tente une réponse logique.", p: 4}] },
+        
+        // COOPÉRATION (3 questions)
+        { cat: 'Coopération', text: "Un membre du groupe est très lent. Vous :", ans: [{t: "Je fais son travail à sa place sans rien dire.", p: 2}, {t: "Je lui propose mon aide pour débloquer la situation.", p: 4}] },
+        { cat: 'Coopération', text: "Comment réagissez-vous au succès d'un autre étudiant ?", ans: [{t: "Je suis jaloux car je voulais sa note.", p: 1}, {t: "Je le félicite et je m'inspire de sa méthode.", p: 4}] },
+        { cat: 'Coopération', text: "Dans un débat, vous :", ans: [{t: "Cherchez à avoir raison à tout prix.", p: 2}, {t: "Cherchez la solution la plus utile au groupe.", p: 4}] },
+
+        // ADAPTABILITÉ (3 questions)
+        { cat: 'Adaptabilité', text: "Le sujet de votre mémoire est rejeté. Vous :", ans: [{t: "Je perds toute motivation.", p: 1}, {t: "Je demande des retours et j'ajuste mon angle de recherche.", p: 4}] },
+        { cat: 'Adaptabilité', text: "On vous demande d'utiliser un logiciel inconnu demain. Vous :", ans: [{t: "Je dis que je ne sais pas faire.", p: 1}, {t: "Je cherche des tutoriels ce soir même.", p: 4}] },
+        { cat: 'Adaptabilité', text: "Face à l'imprévu, vous êtes plutôt :", ans: [{t: "Stressé et bloqué.", p: 1}, {t: "Calme et orienté solution.", p: 4}] },
+
+        // GESTION DU TEMPS (4 questions)
+        { cat: 'Gestion du Temps', text: "Votre semaine est chargée. Vous :", ans: [{t: "Je traite les tâches au fur et à mesure qu'elles arrivent.", p: 2}, {t: "Je fais une liste de priorités (Urgent / Important).", p: 4}] },
+        { cat: 'Gestion du Temps', text: "Vous avez un dossier à rendre dans un mois. Vous :", ans: [{t: "Je commence la dernière semaine.", p: 1}, {t: "Je planifie des étapes chaque semaine.", p: 4}] },
+        { cat: 'Gestion du Temps', text: "Les réseaux sociaux vous déconcentrent. Vous :", ans: [{t: "Je les consulte quand même toutes les 10 min.", p: 1}, {t: "Je les coupe pendant mes sessions de travail.", p: 4}] },
+        { cat: 'Gestion du Temps', text: "Arrivez-vous à dire 'non' aux distractions ?", ans: [{t: "Rarement, je veux plaire à tout le monde.", p: 2}, {t: "Oui, si mon travail est prioritaire.", p: 4}] },
+
+        // ESPRIT CRITIQUE (3 questions)
+        { cat: 'Esprit Critique', text: "Devant une théorie complexe en cours, vous :", ans: [{t: "Je l'apprends par cœur sans réfléchir.", p: 1}, {t: "Je me demande comment elle s'applique au réel.", p: 4}] },
+        { cat: 'Esprit Critique', text: "Un collègue vous donne un conseil. Vous :", ans: [{t: "Je l'applique aveuglément.", p: 2}, {t: "J'analyse si ce conseil est adapté à ma situation.", p: 4}] },
+        { cat: 'Esprit Critique', text: "Quand vous écrivez, vous relisez pour :", ans: [{t: "Corriger les fautes d'orthographe uniquement.", p: 2}, {t: "Vérifier la logique et la force de vos arguments.", p: 4}] }
+    ];
+
+    let currentIdx = 0;
+    let scores = { 'Communication': 0, 'Coopération': 0, 'Adaptabilité': 0, 'Gestion du Temps': 0, 'Esprit Critique': 0 };
+    let studentName = "";
+
+    function startQuiz() {
+        studentName = document.getElementById('userName').value;
+        if (!studentName) return alert("Veuillez entrer votre nom.");
+        document.getElementById('welcome-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = questions[currentIdx];
+        document.getElementById('progress-fill').style.width = ((currentIdx) / questions.length) * 100 + "%";
+        document.getElementById('question-text').innerText = q.text;
+        const container = document.getElementById('answer-buttons');
+        container.innerHTML = '';
+        
+        q.ans.forEach(a => {
+            const b = document.createElement('button');
+            b.innerText = a.t; b.classList.add('btn', 'option-btn');
+            b.onclick = () => {
+                scores[q.cat] += a.p;
+                currentIdx++;
+                if (currentIdx < questions.length) showQuestion(); else showResults();
+            };
+            container.appendChild(b);
+        });
+    }
+
+    function showResults() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('display-name').innerText = studentName;
+
+        const ctx = document.getElementById('skillsChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: Object.keys(scores),
+                datasets: [{
+                    label: 'Score Soft Skills',
+                    data: Object.values(scores),
+                    backgroundColor: 'rgba(0, 98, 51, 0.2)',
+                    borderColor: '#006233',
+                    pointBackgroundColor: '#c1272d',
+                    borderWidth: 3
+                }]
+            },
+            options: { scales: { r: { min: 0, max: 16, ticks: { display: false } } } }
+        });
+
+        // Calcul des badges
+        const badgeArea = document.getElementById('badge-area');
+        if (scores['Communication'] >= 10) badgeArea.innerHTML += '<span class="badge">🏆 Orateur</span>';
+        if (scores['Coopération'] >= 10) badgeArea.innerHTML += '<span class="badge">🤝 Coéquipier d\'élite</span>';
+        if (scores['Gestion du Temps'] >= 12) badgeArea.innerHTML += '<span class="badge">⏳ Maître du temps</span>';
+        
+        const total = Object.values(scores).reduce((a, b) => a + b, 0);
+        document.getElementById('level-text').innerText = total > 45 ? "Niveau Avancé" : "Niveau Intermédiaire";
+        document.getElementById('advice-text').innerText = "Votre profil montre un fort potentiel pour le marché de l'emploi.";
+    }
+
+    function downloadPDF() {
+        const element = document.getElementById('pdf-content');
+        html2pdf().from(element).set({
+            margin: 10,
+            filename: `Certificat_FSE_${studentName}.pdf`,
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).save();
+    }
+</script>
+</body>
+</html>
